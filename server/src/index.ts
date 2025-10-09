@@ -1,53 +1,49 @@
 import express from "express";
 import cors from "cors";
 import bodyParser from "body-parser";
-
-// 型定義がないため @ts-ignore で回避
-// @ts-ignore
-import sql from "mssql/msnodesqlv8";
+import sql from "mssql";
 
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 
 // SQL Server 接続設定
-const config: any = {
-  server: "localhost\\SQLEXPRESS", // 自分のインスタンス名に変更
-  database: "ProductDb",
-  options: {
-    trustedConnection: true
-  },
-  driver: "msnodesqlv8"
+const config = {
+    user: 'taeda',
+    password: "r00t",
+    server: "localhost\\SQLEXPRESS",  // またはサーバー名
+    database: 'testdb01',
+    options: {
+      encrypt: false, // ローカルならfalse
+      trustServerCertificate: true, // 自己署名証明書を許可
+    },
 };
 
-// 接続関数
-const getPool = async () => {
-  return await sql.connect(config);
-};
-
-// 商品登録 API
-app.post("/api/products", async (req, res) => {
-  const { ProductCode, ProductName } = req.body;
-
-  try {
-    const pool = await getPool();
-    await pool
-      .request()
-      .input("ProductCode", ProductCode)
-      .input("ProductName", ProductName)
-      .query(`
-        INSERT INTO Products (ProductCode, ProductName)
-        VALUES (@ProductCode, @ProductName)
-      `);
-
-    res.json({ message: "✅ 登録成功" });
-  } catch (err) {
-    console.error("登録エラー:", err);
-    res.status(500).json({ error: "登録に失敗しました" });
-  }
+// 商品一覧取得
+app.get("/api/items", async (req, res) => {
+    try {
+        const pool = await sql.connect(config);
+        const result = await pool.request().query("SELECT * FROM dbo.item ORDER BY itemCd");
+        // 配列だけ返す
+        res.json(result.recordset);
+    } catch (err: any) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
-const PORT = 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// 商品登録
+app.post("/api/items", async (req, res) => {
+    const { itemCd, itemName } = req.body;
+    try {
+        const pool = await sql.connect(config);
+        await pool.request()
+            .input("itemCd", sql.NVarChar(20), itemCd)
+            .input("itemName", sql.NVarChar(100), itemName)
+            .query("INSERT INTO dbo.item (itemCd, itemName) VALUES (@itemCd, @itemName)");
+        res.json({ message: "登録成功" });
+    } catch (err: any) {
+        res.status(500).json({ error: err.message });
+    }
 });
+
+app.listen(3000, () => console.log("Server running on port 3000"));

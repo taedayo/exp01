@@ -1,0 +1,104 @@
+-- ============================================
+-- 1. データベース作成
+-- ============================================
+IF DB_ID('testdb01') IS NULL
+BEGIN
+    CREATE DATABASE testdb01;
+END
+GO
+
+-- ============================================
+-- 2. サーバーレベルのログイン作成（SQL Server 認証）
+-- ============================================
+-- 既にログインがある場合はこの部分をスキップしてください
+IF NOT EXISTS (SELECT * FROM sys.server_principals WHERE name = 'taeda')
+BEGIN
+    CREATE LOGIN [taeda] WITH PASSWORD = 'StrongPassword123!';
+END
+GO
+
+-- ============================================
+-- 3. データベースの選択
+-- ============================================
+USE testdb01;
+GO
+
+-- ============================================
+-- 4. データベースユーザー作成
+-- ============================================
+IF NOT EXISTS (SELECT * FROM sys.database_principals WHERE name = 'taeda')
+BEGIN
+    CREATE USER [taeda] FOR LOGIN [taeda];
+END
+GO
+
+-- ============================================
+-- 5. 管理者権限付与（db_owner）
+-- ============================================
+EXEC sp_addrolemember 'db_owner', 'taeda';
+GO
+
+-- ============================================
+-- 6. item テーブル作成
+-- ============================================
+IF OBJECT_ID('dbo.item', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.item (
+        itemCd NVARCHAR(20) NOT NULL PRIMARY KEY,  -- 商品コード（手入力）
+        itemName NVARCHAR(100) NOT NULL            -- 商品名
+    );
+END
+GO
+
+
+
+# プロジェクトルート作成
+mkdir product-app
+cd product-app
+
+# server フォルダ作成
+mkdir server
+cd server
+npm init -y
+npm install express mssql cors body-parser
+npm install -D typescript @types/express @types/node ts-node nodemon
+npx tsc --init
+
+
+2️⃣ server/package.json にスクリプト追加
+"scripts": {
+  "dev": "nodemon index.ts"
+}
+
+
+3️⃣ client 作成（React + Vite + TypeScript）
+cd ..
+npm create vite@latest client
+# プロジェクト名: client
+# フレームワーク: React
+# Variant: TypeScript
+
+cd client
+npm install react-router-dom
+
+
+
+4️⃣ フォルダー構成
+product-app/
+├─ server/
+│   ├─ index.ts
+│   ├─ db.ts
+│   ├─ package.json
+│   └─ tsconfig.json
+└─ client/
+    ├─ package.json
+    └─ src/
+        ├─ main.tsx
+        ├─ App.tsx
+        ├─ components/
+        │   ├─ ItemForm.tsx
+        │   └─ ItemList.tsx
+        └─ pages/
+            ├─ ItemRegister.tsx
+            └─ ItemListPage.tsx
+            
